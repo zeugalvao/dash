@@ -149,9 +149,12 @@ button{padding:6px 12px;border:none;border-radius:6px;cursor:pointer;color:white
     </div>
     <div class="login-field"><label>🔑 Código do autenticador</label>
       <input type="text" id="loginToken" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 dígitos (se o 2FA estiver ativo)" oninput="var e=document.getElementById('loginError');if(e)e.style.display='none';" onkeydown="if(event.key==='Enter')login()">
+      <div class="login-links"><a href="#" onclick="enviarCodigoEmail();return false;">📧 Não tenho o código — receber por e-mail</a></div>
     </div>
     <div id="loginError" class="login-error">⚠ Usuário ou senha incorretos.</div>
+    <div id="loginInfo" class="login-info"></div>
     <button class="btn-primary" style="margin-top:6px;width:100%;padding:11px;font-size:14px;" onclick="login()">Entrar →</button>
+    <div class="login-links" style="text-align:center;margin-top:14px;"><a href="#" onclick="abrirEsqueci();return false;">Esqueci minha senha / perdi meu 2FA</a></div>
   </div>
   <div class="auth-panel">
     <h2>🔑 Meu código</h2>
@@ -165,9 +168,9 @@ button{padding:6px 12px;border:none;border-radius:6px;cursor:pointer;color:white
         <input type="text" id="authSeg" placeholder="Ex.: JBSWY3DPEHPK3PXP" autocapitalize="characters" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')authAdicionar()">
       </div>
       <button class="btn-success" style="width:100%;padding:10px;" onclick="authAdicionar()">➕ Salvar conta</button>
-      <div class="auth-hint">O segredo é gerado no portal em <b>Cadastros → Usuários → Ativar 2FA</b>. Cole uma vez: fica guardado só neste dispositivo e passa a gerar o código sozinho.</div>
+      <div class="auth-hint">O segredo é gerado no portal em <b>Cadastros → Usuários → Ativar 2FA</b>. Cole uma vez: fica guardado neste navegador e passa a gerar o código sozinho. Perdeu o segredo? Use <b>Esqueci minha senha / perdi meu 2FA</b>.</div>
     </div>
-    <div id="authWarn" class="auth-warn">⚠ Este navegador não está guardando os dados neste modo (arquivo aberto direto do disco). Funciona agora, mas não fica salvo ao fechar. Publique no servidor do portal para persistir.</div>
+    <div id="authWarn" class="auth-warn">⚠ Este navegador está bloqueando o armazenamento deste site, por isso o segredo some ao fechar. Para resolver no Chrome: Configurações → Privacidade e segurança → Cookies de terceiros → <b>Sites que podem usar cookies sempre</b> → Adicionar <b>zeugalvao.github.io</b>. Enquanto isso, use <b>📧 receber por e-mail</b> no login.</div>
   </div>
  </div>
 </div>
@@ -541,9 +544,9 @@ async function login(){
   if(u.inativo){err.style.display="block";err.textContent="⚠ Usuário inativo. Procure um administrador.";document.getElementById("loginPassword").value="";return;}
   if(u.totpSecret){
     const token=(document.getElementById("loginToken").value||"").trim();
-    if(!token){err.style.display="block";err.textContent="⚠ Informe o código do autenticador (6 dígitos).";document.getElementById("loginToken").focus();return;}
-    const ok=await verificarTOTP(u.totpSecret,token);
-    if(!ok){err.style.display="block";err.innerHTML="⚠ Código inválido ou expirado.<br><span style='font-weight:400;'>Confira se o segredo no gerador \"Meu código\" é o mesmo ativado para este usuário no portal.</span>";document.getElementById("loginToken").select();return;}
+    if(!token){err.style.display="block";err.innerHTML="⚠ Informe o código do autenticador (6 dígitos).<br><span style='font-weight:400;'>Sem o código? Clique em <b>📧 receber por e-mail</b>.</span>";document.getElementById("loginToken").focus();return;}
+    const ok=(await verificarTOTP(u.totpSecret,token))||(typeof _verificarCodigoEmail==="function"&&await _verificarCodigoEmail(u,token));
+    if(!ok){err.style.display="block";err.innerHTML="⚠ Código inválido ou expirado.<br><span style='font-weight:400;'>Confira se o segredo no gerador \"Meu código\" é o mesmo ativado para este usuário no portal — ou peça um código por e-mail.</span>";document.getElementById("loginToken").select();return;}
   }
   document.getElementById("loginToken").value="";
   err.style.display="none";usuarioLogado=u;
@@ -556,7 +559,7 @@ async function login(){
   document.getElementById("btnBackup").style.display=u.perfil==="adm"?"block":"none";
   atualizarSeletorVisao();_telaAtual="tickets";mostrarTickets();iniciarRealtime();
 }
-function logout(){pararRealtime();_telaAtual="login";_ticketAbertoId=null;usuarioLogado=null;document.getElementById("loginUserName").value="";document.getElementById("loginPassword").value="";var _lt=document.getElementById("loginToken");if(_lt)_lt.value="";document.getElementById("loginError").style.display="none";document.getElementById("crmApp").style.display="none";document.getElementById("loginScreen").style.display="flex";document.getElementById("conteudo").innerHTML="";closeSidebar();}
+function logout(){pararRealtime();_telaAtual="login";_ticketAbertoId=null;usuarioLogado=null;document.getElementById("loginUserName").value="";document.getElementById("loginPassword").value="";var _lt=document.getElementById("loginToken");if(_lt)_lt.value="";document.getElementById("loginError").style.display="none";var _li=document.getElementById("loginInfo");if(_li)_li.style.display="none";document.getElementById("crmApp").style.display="none";document.getElementById("loginScreen").style.display="flex";document.getElementById("conteudo").innerHTML="";closeSidebar();}
 
 function atualizarSeletorVisao(){const sel=document.getElementById("filtroVisao");if(!sel)return;if(usuarioLogado.perfil==="adm"){sel.innerHTML='<option value="todos">Todos</option>'+setores.map(s=>`<option value="${escHtml(s)}">${escHtml(s)}</option>`).join("");sel.value="todos";sel.disabled=false;}else{const st=setorDoUsuario();sel.innerHTML=`<option value="${escHtml(st)}">${escHtml(st||"Sem setor")}</option>`;sel.value=st;sel.disabled=true;const si=document.getElementById("setorInfo");if(si)si.innerHTML=st?"Setor: <b>"+escHtml(st)+"</b>":"<span style='color:#f6c23e;font-size:11px;'>⚠ Nenhum setor atribuído</span>";}}
 function setorDoUsuario(){if(usuarioLogado.setor&&usuarioLogado.setor.trim())return usuarioLogado.setor.trim();const r=responsaveis.find(r=>(r.nome||"").toLowerCase()===(usuarioLogado.nome||"").toLowerCase());return r?r.setor:"";}
@@ -4952,6 +4955,340 @@ function _aplicarCardsVisiveis(){
 })();
 
 </script>
+<script>
+/* ============================================================
+   RECUPERAÇÃO DE ACESSO POR E-MAIL (senha e 2FA)
+   - "Esqueci minha senha / perdi meu 2FA": envia um link de uso único (30 min)
+     para o e-mail cadastrado no usuário. O link permite: definir nova senha,
+     devolver o segredo 2FA atual ao gerador deste navegador ou gerar um novo.
+   - "Receber código por e-mail": depois de usuário + senha corretos, manda um
+     código de 6 dígitos (10 min, uso único) que vale no lugar do autenticador.
+   - Envio pelo EmailJS (o portal é estático, sem servidor próprio).
+     Configuração: Cadastros → Usuários → 📧 Recuperação de acesso por e-mail.
+   - No Firestore (coleção "recuperacoes") fica só o HASH SHA-256 do link/código.
+   ============================================================ */
+const REC_LINK_MIN=30, REC_COD_MIN=10, REC_ESPERA_SEG=60;
+let _recCfgCache=null,_recUltimoEnvio=0,_recAtual=null;
+
+(function _recCss(){const st=document.createElement("style");st.textContent=`
+  .login-links{margin-top:6px;font-size:12px;}
+  .login-links a{color:#4e73df;text-decoration:none;font-weight:600;}
+  .login-links a:hover{text-decoration:underline;}
+  .login-info{color:#146c43;background:#e8f8f1;border:1px solid #1cc88a;border-radius:6px;font-size:12px;padding:8px 10px;margin-top:8px;display:none;line-height:1.45;}
+  #recTela{position:fixed;inset:0;background:#eef2f7;z-index:2100;display:none;align-items:center;justify-content:center;padding:16px;overflow:auto;}
+  #recTela .login-box{width:420px;}
+  .rec-sec{background:#f4f6fb;border:1px solid #e3e6f0;border-radius:10px;padding:12px 14px;margin-bottom:12px;}
+  .rec-sec h4{margin:0 0 4px;font-size:14px;color:#1f2937;}
+  .rec-hint{font-size:12px;color:#6b7280;margin-bottom:8px;line-height:1.4;}
+  .rec-op{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:#374151;margin:6px 0;cursor:pointer;line-height:1.35;}
+  .rec-op input{width:auto;margin-top:2px;}
+  .rec-seg{font-family:ui-monospace,Consolas,monospace;font-size:18px;font-weight:700;letter-spacing:3px;color:#1f2937;word-break:break-all;margin:6px 0;}
+  #recCfgBox{background:#eef4ff;border:1px solid #c9d8ff;border-radius:8px;padding:10px 12px;margin-bottom:14px;font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+  .rec-passos{font-size:12px;color:#444;background:#f4f6fb;border-radius:8px;padding:10px 12px 10px 28px;margin:0 0 12px;line-height:1.6;}
+  .rec-passos code{background:#fff;border:1px solid #e3e6f0;border-radius:4px;padding:0 4px;font-size:11px;}
+`;document.head.appendChild(st);})();
+
+/* ---------- utilitários ---------- */
+function _recSha256Js(bytes){const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  let H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];const m=Array.from(bytes),l=m.length*8;m.push(0x80);while(m.length%64!==56)m.push(0);for(let i=7;i>=0;i--)m.push(Math.floor(l/Math.pow(2,i*8))&0xff);
+  const r=(x,n)=>(x>>>n)|(x<<(32-n));for(let i=0;i<m.length;i+=64){const w=new Array(64);for(let j=0;j<16;j++)w[j]=((m[i+j*4]<<24)|(m[i+j*4+1]<<16)|(m[i+j*4+2]<<8)|m[i+j*4+3])>>>0;
+  for(let j=16;j<64;j++){const s0=r(w[j-15],7)^r(w[j-15],18)^(w[j-15]>>>3),s1=r(w[j-2],17)^r(w[j-2],19)^(w[j-2]>>>10);w[j]=(w[j-16]+s0+w[j-7]+s1)>>>0;}
+  let[a,b,c,d,e,f,g,h]=H;for(let j=0;j<64;j++){const S1=r(e,6)^r(e,11)^r(e,25),ch=(e&f)^(~e&g),t1=(h+S1+ch+K[j]+w[j])>>>0,S0=r(a,2)^r(a,13)^r(a,22),mj=(a&b)^(a&c)^(b&c),t2=(S0+mj)>>>0;h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a;a=(t1+t2)>>>0;}
+  H=[H[0]+a,H[1]+b,H[2]+c,H[3]+d,H[4]+e,H[5]+f,H[6]+g,H[7]+h].map(x=>x>>>0);}return H.map(x=>x.toString(16).padStart(8,"0")).join("");}
+async function _recSha256(txt){const bytes=new TextEncoder().encode(txt);
+  if(window.crypto&&crypto.subtle){const b=await crypto.subtle.digest("SHA-256",bytes);return Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,"0")).join("");}
+  return _recSha256Js(bytes);}
+function _recToken(){const r=new Uint8Array(24);crypto.getRandomValues(r);return Array.from(r,x=>x.toString(16).padStart(2,"0")).join("");}
+function _recCodigo6(){const r=new Uint32Array(1);crypto.getRandomValues(r);return String(r[0]%1000000).padStart(6,"0");}
+function _recMascarar(e){e=String(e||"");const p=e.split("@");if(p.length!==2)return e;return p[0].slice(0,2)+"•••@"+p[1];}
+async function _recCfg(forcar){
+  if(_recCfgCache&&!forcar)return _recCfgCache;
+  try{const d=await db.collection("configuracoes").doc("geral").get();_recCfgCache=(d.exists&&d.data().emailRecuperacao)||{};}
+  catch(e){console.error("Config e-mail:",e);_recCfgCache={};}
+  return _recCfgCache;
+}
+function _recCfgOk(c){return !!(c&&c.serviceId&&c.templateId&&c.publicKey);}
+function _recUrlPortal(c){if(c&&c.urlPortal)return c.urlPortal;return location.protocol.startsWith("http")?location.origin+location.pathname:"";}
+const REC_MSG_SEM_CFG="O envio de e-mail ainda não foi configurado no CRM. Peça a um administrador para configurar em Cadastros → Usuários → 📧 Recuperação de acesso por e-mail, ou para resetar sua senha/2FA.";
+
+async function _recEnviarEmail(para,nome,assunto,texto,html,cfg){
+  const c=cfg||await _recCfg();if(!_recCfgOk(c))throw new Error("SEM_CONFIG");
+  const r=await fetch("https://api.emailjs.com/api/v1.0/email/send",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({service_id:c.serviceId,template_id:c.templateId,user_id:c.publicKey,
+      template_params:{to_email:para,to_name:nome,subject:assunto,message:texto,message_html:html}})});
+  if(!r.ok){const t=await r.text().catch(()=>"");throw new Error("EmailJS "+r.status+(t?": "+t:""));}
+}
+function _recHtmlEmail(nome,corpo){return `<div style="font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#1f2937;max-width:520px;">
+  <p>Olá, <b>${escHtml(nome)}</b>.</p>${corpo}
+  <p style="font-size:12px;color:#888;margin-top:24px;">Se não foi você que pediu, ignore este e-mail — nada muda na sua conta.<br>— CRM ElosGate</p></div>`;}
+function _recErroEnvio(e){return e&&e.message==="SEM_CONFIG"?REC_MSG_SEM_CFG:"Não foi possível enviar o e-mail ("+(e&&e.message?e.message:e)+"). Tente de novo em instantes.";}
+async function _recGarantirUsuarios(){if(!_dadosCarregados)await carregarDadosFirebase();}
+async function _recLimparAntigos(userId){
+  try{const s=await db.collection("recuperacoes").where("userId","==",userId).get();const agoraMs=Date.now();
+    s.docs.forEach(d=>{const x=d.data();if(x.usado||agoraMs>(x.expiraEm||0))d.ref.delete().catch(()=>{});});}catch(e){}
+}
+function _recEsperaRestante(){const s=Math.ceil((_recUltimoEnvio+REC_ESPERA_SEG*1000-Date.now())/1000);return s>0?s:0;}
+
+/* ---------- código por e-mail no login ---------- */
+function _loginMsg(tipo,html){
+  const er=document.getElementById("loginError"),inf=document.getElementById("loginInfo");
+  if(er)er.style.display="none";if(inf)inf.style.display="none";
+  const el=tipo==="ok"?inf:er;if(el){el.innerHTML=html;el.style.display="block";}
+}
+window.enviarCodigoEmail=async function(){
+  const nome=(document.getElementById("loginUserName").value||"").trim();
+  const senha=document.getElementById("loginPassword").value||"";
+  if(!nome||!senha){_loginMsg("erro","⚠ Digite seu usuário e sua senha primeiro — depois clique em <b>receber por e-mail</b>.");return;}
+  const espera=_recEsperaRestante();if(espera){_loginMsg("erro",`⚠ Aguarde ${espera}s para pedir outro código.`);return;}
+  _loginMsg("ok","📧 Enviando código…");
+  try{
+    await _recGarantirUsuarios();
+    const u=usuarios.find(x=>(x.nome||"").trim().toLowerCase()===nome.toLowerCase()&&(x.senha||"")===senha);
+    if(!u){_loginMsg("erro","⚠ Usuário ou senha incorretos. Se esqueceu a senha, use <b>Esqueci minha senha / perdi meu 2FA</b>.");return;}
+    if(u.inativo){_loginMsg("erro","⚠ Usuário inativo. Procure um administrador.");return;}
+    if(!u.totpSecret){_loginMsg("ok","Este usuário não usa código de acesso — é só clicar em <b>Entrar</b>.");return;}
+    if(!u.email){_loginMsg("erro","⚠ Seu usuário não tem e-mail cadastrado. Peça a um administrador para cadastrar em Cadastros → Usuários.");return;}
+    const cfg=await _recCfg();if(!_recCfgOk(cfg)){_loginMsg("erro","⚠ "+REC_MSG_SEM_CFG);return;}
+    const cod=_recCodigo6();const h=await _recSha256(u._id+":"+cod);
+    await db.collection("recuperacoes").doc(h).set({tipo:"codigo",userId:u._id,criadoEm:agora(),expiraEm:Date.now()+REC_COD_MIN*60000,usado:false});
+    try{
+      await _recEnviarEmail(u.email,u.nome,`Seu código de acesso ao CRM: ${cod}`,
+        `Seu código de acesso ao CRM é ${cod}. Ele vale por ${REC_COD_MIN} minutos e só pode ser usado uma vez.`,
+        _recHtmlEmail(u.nome,`<p>Seu código de acesso ao CRM é:</p><p style="font-size:28px;font-weight:700;letter-spacing:6px;margin:10px 0;">${cod}</p><p>Ele vale por <b>${REC_COD_MIN} minutos</b> e só pode ser usado uma vez.</p>`),cfg);
+    }catch(e){db.collection("recuperacoes").doc(h).delete().catch(()=>{});throw e;}
+    _recUltimoEnvio=Date.now();_recLimparAntigos(u._id);
+    _loginMsg("ok",`✅ Enviamos um código para <b>${escHtml(_recMascarar(u.email))}</b>. Digite-o no campo <b>Código do autenticador</b> e clique em Entrar (vale ${REC_COD_MIN} min).`);
+    const t=document.getElementById("loginToken");if(t){t.value="";t.focus();}
+  }catch(e){console.error(e);_loginMsg("erro","⚠ "+escHtml(_recErroEnvio(e)));}
+};
+/* chamado pelo login(): aceita o código do e-mail no lugar do autenticador */
+async function _verificarCodigoEmail(u,codigo){
+  try{
+    codigo=(codigo||"").trim();if(!/^\d{6}$/.test(codigo)||!u||!u._id)return false;
+    const ref=db.collection("recuperacoes").doc(await _recSha256(u._id+":"+codigo));
+    const d=await ref.get();if(!d.exists)return false;
+    const x=d.data();if(x.tipo!=="codigo"||x.usado||x.userId!==u._id||Date.now()>(x.expiraEm||0))return false;
+    await ref.update({usado:true,usadoEm:agora()});return true;
+  }catch(e){console.error("Código por e-mail:",e);return false;}
+}
+
+/* ---------- "Esqueci minha senha / perdi meu 2FA" ---------- */
+(function(){const d=document.createElement("div");d.innerHTML=`<div id="modalEsqueci" class="modal-overlay" style="display:none;"><div class="modal-box" style="max-width:440px;">
+  <h3>🔓 Recuperar acesso</h3>
+  <p style="font-size:13px;color:#555;margin-top:-4px;">Vamos mandar um link para o e-mail cadastrado no seu usuário. Pelo link você pode criar uma senha nova e/ou recuperar o seu código 2FA.</p>
+  <label style="display:block;font-size:13px;"><b>Seu usuário ou e-mail</b></label>
+  <input type="text" id="recQuem" autocomplete="username" style="margin:6px 0 10px;font-size:14px;padding:9px 11px;" onkeydown="if(event.key==='Enter')solicitarLinkRecuperacao()">
+  <div id="recEsqMsg" style="display:none;font-size:12px;border-radius:6px;padding:8px 10px;margin-bottom:10px;line-height:1.45;"></div>
+  <div style="display:flex;gap:8px;"><button class="btn-primary" id="recEsqBtn" style="padding:9px 14px;font-size:13px;" onclick="solicitarLinkRecuperacao()">📧 Enviar link</button><button class="btn-dark" style="padding:9px 14px;font-size:13px;" onclick="fecharModal('modalEsqueci')">Fechar</button></div>
+</div></div>`;document.body.appendChild(d.firstElementChild);})();
+function _recEsqMsg(tipo,html){const m=document.getElementById("recEsqMsg");m.innerHTML=html;m.style.display="block";
+  m.style.background=tipo==="ok"?"#e8f8f1":"#fdecea";m.style.border="1px solid "+(tipo==="ok"?"#1cc88a":"#e74a3b");m.style.color=tipo==="ok"?"#146c43":"#a52a1f";}
+window.abrirEsqueci=function(){
+  const q=document.getElementById("recQuem");q.value=(document.getElementById("loginUserName").value||"").trim();
+  document.getElementById("recEsqMsg").style.display="none";
+  document.getElementById("modalEsqueci").style.display="flex";setTimeout(()=>q.focus(),50);
+};
+window.solicitarLinkRecuperacao=async function(){
+  const q=(document.getElementById("recQuem").value||"").trim().toLowerCase();
+  if(!q){_recEsqMsg("erro","⚠ Informe seu usuário ou e-mail.");return;}
+  const espera=_recEsperaRestante();if(espera){_recEsqMsg("erro",`⚠ Aguarde ${espera}s para pedir outro e-mail.`);return;}
+  const btn=document.getElementById("recEsqBtn");btn.disabled=true;btn.textContent="Enviando…";
+  try{
+    await _recGarantirUsuarios();
+    let l=usuarios.filter(u=>(u.nome||"").trim().toLowerCase()===q);
+    if(!l.length)l=usuarios.filter(u=>(u.email||"").trim().toLowerCase()===q);
+    if(!l.length){_recEsqMsg("erro","⚠ Não encontramos esse usuário ou e-mail.");return;}
+    if(l.length>1){_recEsqMsg("erro","⚠ Esse e-mail está em mais de um usuário. Digite o seu <b>nome de usuário</b>.");return;}
+    const u=l[0];
+    if(u.inativo){_recEsqMsg("erro","⚠ Usuário inativo. Procure um administrador.");return;}
+    if(!u.email){_recEsqMsg("erro","⚠ Este usuário não tem e-mail cadastrado, então não dá para enviar o link. Peça a um administrador para cadastrar seu e-mail ou resetar sua senha em Cadastros → Usuários.");return;}
+    const cfg=await _recCfg();if(!_recCfgOk(cfg)){_recEsqMsg("erro","⚠ "+REC_MSG_SEM_CFG);return;}
+    const base=_recUrlPortal(cfg);if(!base){_recEsqMsg("erro","⚠ Endereço do portal não configurado. Peça a um administrador para preenchê-lo na configuração de e-mail.");return;}
+    const token=_recToken();const h=await _recSha256(token);
+    await db.collection("recuperacoes").doc(h).set({tipo:"link",userId:u._id,criadoEm:agora(),expiraEm:Date.now()+REC_LINK_MIN*60000,usado:false});
+    const link=base+(base.includes("?")?"&":"?")+"recuperar="+token;
+    try{
+      await _recEnviarEmail(u.email,u.nome,"Recuperar acesso ao CRM",
+        `Recebemos um pedido para recuperar seu acesso ao CRM. Abra o link abaixo (vale ${REC_LINK_MIN} minutos, uso único):\n${link}`,
+        _recHtmlEmail(u.nome,`<p>Recebemos um pedido para recuperar seu acesso ao CRM. Pelo botão abaixo você pode criar uma senha nova e/ou recuperar seu código 2FA.</p>
+          <p style="margin:18px 0;"><a href="${link}" style="background:#4e73df;color:#fff;padding:11px 20px;border-radius:6px;text-decoration:none;font-weight:600;">Recuperar meu acesso</a></p>
+          <p style="font-size:12px;color:#666;">O link vale por <b>${REC_LINK_MIN} minutos</b> e só funciona uma vez. Se o botão não abrir, copie e cole no navegador:<br><span style="word-break:break-all;">${link}</span></p>`),cfg);
+    }catch(e){db.collection("recuperacoes").doc(h).delete().catch(()=>{});throw e;}
+    _recUltimoEnvio=Date.now();_recLimparAntigos(u._id);
+    _recEsqMsg("ok",`✅ Link enviado para <b>${escHtml(_recMascarar(u.email))}</b>. Abra o e-mail (confira também o spam) — o link vale ${REC_LINK_MIN} minutos.`);
+  }catch(e){console.error(e);_recEsqMsg("erro","⚠ "+escHtml(_recErroEnvio(e)));}
+  finally{btn.disabled=false;btn.textContent="📧 Enviar link";}
+};
+
+/* ---------- tela aberta pelo link do e-mail ---------- */
+(function(){const d=document.createElement("div");d.innerHTML=`<div id="recTela" role="dialog" aria-modal="true"><div class="login-box"><h2>🔓 Recuperar acesso</h2><div id="recCorpo"></div></div></div>`;document.body.appendChild(d.firstElementChild);})();
+function _recCorpo(html){document.getElementById("recCorpo").innerHTML=html;document.getElementById("recTela").style.display="flex";}
+function _recSairDaTela(nome){
+  try{history.replaceState(null,"",location.pathname+location.hash);}catch(e){}
+  document.getElementById("recTela").style.display="none";_recAtual=null;
+  const n=document.getElementById("loginUserName");if(n&&nome)n.value=nome;
+  const p=document.getElementById("loginPassword");if(p)setTimeout(()=>(nome?p:n).focus(),50);
+}
+window._recSairDaTela=_recSairDaTela;
+async function _recAbrirPeloLink(){
+  const token=new URLSearchParams(location.search).get("recuperar");if(!token)return;
+  _recCorpo(`<p class="login-sub">Conferindo o link…</p>`);
+  const invalido=msg=>_recCorpo(`<p style="font-size:14px;color:#a52a1f;">⚠ ${msg}</p><p class="login-sub">Peça um link novo em <b>Esqueci minha senha / perdi meu 2FA</b>, na tela de login.</p><button class="btn-primary" style="width:100%;padding:11px;font-size:14px;" onclick="_recSairDaTela()">Ir para o login</button>`);
+  try{
+    const ref=db.collection("recuperacoes").doc(await _recSha256(token));
+    const d=await ref.get();
+    if(!d.exists||d.data().tipo!=="link"){invalido("Este link de recuperação não é válido.");return;}
+    const x=d.data();
+    if(x.usado){invalido("Este link já foi usado.");return;}
+    if(Date.now()>(x.expiraEm||0)){invalido("Este link expirou.");return;}
+    const ud=await db.collection("usuarios").doc(x.userId).get();
+    if(!ud.exists){invalido("O usuário deste link não existe mais.");return;}
+    const u={_id:ud.id,...ud.data()};
+    if(u.inativo){invalido("Este usuário está inativo. Procure um administrador.");return;}
+    _recAtual={ref,u};
+    _recCorpo(`
+      <p class="login-sub" style="margin-bottom:14px;">Olá, <b>${escHtml(u.nome)}</b>. Link confirmado — escolha o que você quer recuperar.</p>
+      <div class="rec-sec"><h4>🔑 Senha</h4>
+        <div class="rec-hint">Preencha só se quiser trocar. Em branco, a senha atual continua valendo.</div>
+        <div class="login-field"><label>Nova senha</label><input type="password" id="recNova" autocomplete="new-password"></div>
+        <div class="login-field" style="margin-bottom:4px;"><label>Confirme a nova senha</label><input type="password" id="recConf" autocomplete="new-password"></div>
+      </div>
+      <div class="rec-sec"><h4>🔐 Código 2FA</h4>
+        ${u.totpSecret?`
+        <label class="rec-op"><input type="radio" name="recOp2fa" value="manter" checked><span><b>Recuperar meu código atual</b> — coloca o seu segredo de volta no gerador <i>Meu código</i> deste navegador.</span></label>
+        <label class="rec-op"><input type="radio" name="recOp2fa" value="novo"><span><b>Gerar um segredo novo</b> — o antigo para de funcionar (use se acha que alguém pode tê-lo).</span></label>`
+        :`<div class="rec-hint" style="margin:0;">O 2FA não está ativo para este usuário — nada a recuperar aqui.</div>`}
+      </div>
+      <div id="recErro" class="login-error"></div>
+      <button class="btn-primary" style="width:100%;padding:11px;font-size:14px;margin-top:6px;" onclick="concluirRecuperacao()">Concluir</button>
+      <button class="btn-dark" style="width:100%;padding:9px;margin-top:8px;" onclick="_recSairDaTela()">Cancelar</button>`);
+    setTimeout(()=>{const n=document.getElementById("recNova");if(n)n.focus();},50);
+  }catch(e){console.error(e);invalido("Não foi possível conferir o link ("+escHtml(e&&e.message?e.message:String(e))+").");}
+}
+window.concluirRecuperacao=async function(){
+  if(!_recAtual)return;const {ref,u}=_recAtual;
+  const er=document.getElementById("recErro");const erro=m=>{er.textContent="⚠ "+m;er.style.display="block";};
+  const nova=document.getElementById("recNova").value,conf=document.getElementById("recConf").value;
+  if(nova||conf){
+    if(nova.length<(typeof SENHA_MIN==="number"?SENHA_MIN:6)){erro(`A senha precisa ter pelo menos ${typeof SENHA_MIN==="number"?SENHA_MIN:6} caracteres.`);return;}
+    if(nova!==conf){erro("As duas senhas não estão iguais.");return;}
+    if(nova.trim().toLowerCase()===(u.nome||"").trim().toLowerCase()){erro("A senha não pode ser igual ao nome de usuário.");return;}
+  }
+  const op=(document.querySelector('input[name="recOp2fa"]:checked')||{}).value||"";
+  if(!nova&&!op){erro("Preencha a nova senha.");return;}
+  const upd={};
+  if(nova){upd.senha=nova;upd.trocarSenha=false;upd.senhaAlteradaEm=agora();}
+  const segAntigo=u.totpSecret||"";let seg=segAntigo;
+  if(segAntigo&&op==="novo"){seg=gerarSegredoTOTP(16);upd.totpSecret=seg;}
+  try{
+    const ainda=await ref.get();
+    if(!ainda.exists||ainda.data().usado||Date.now()>(ainda.data().expiraEm||0)){erro("Este link expirou ou já foi usado. Peça outro.");return;}
+    if(Object.keys(upd).length)await db.collection("usuarios").doc(u._id).set(upd,{merge:true});
+    await ref.update({usado:true,usadoEm:agora()});
+  }catch(e){console.error(e);erro("Não foi possível salvar ("+(e&&e.message?e.message:e)+").");return;}
+  /* atualiza a lista em memória, usada pelo login */
+  const lu=(typeof usuarios!=="undefined"?usuarios:[]).find(x=>x._id===u._id);if(lu)Object.assign(lu,upd);
+  /* gerador "Meu código" deste navegador */
+  let noGerador=false;
+  if(seg){try{
+    let contas=authCarregar().filter(c=>!(op==="novo"&&c.seg===segAntigo));
+    if(!contas.some(c=>c.seg===seg))contas.push({id:Date.now()+"_"+Math.random().toString(36).slice(2,6),nome:u.nome,seg});
+    authSalvar(contas);if(_authMem!==null)_authMem=contas;authRender();noGerador=true;
+  }catch(e){console.error(e);}}
+  const persiste=!_authSemPersist;
+  _recCorpo(`
+    <p style="font-size:15px;color:#146c43;font-weight:600;margin-top:0;">✅ Acesso recuperado</p>
+    <ul style="font-size:13px;color:#374151;padding-left:18px;line-height:1.7;margin-top:0;">
+      ${nova?"<li>Nova senha salva.</li>":"<li>Senha mantida.</li>"}
+      ${seg?(op==="novo"?"<li>Novo segredo 2FA gerado — o antigo não funciona mais.</li>":"<li>Seu segredo 2FA atual foi recuperado.</li>"):""}
+      ${noGerador?"<li>O gerador <b>Meu código</b> desta tela já está pronto.</li>":""}
+    </ul>
+    ${seg?`<div class="rec-sec"><h4>Seu segredo 2FA</h4>
+      <div class="rec-seg">${escHtml(seg)}</div>
+      <button class="btn-info" onclick="navigator.clipboard&&navigator.clipboard.writeText('${seg}').then(()=>{this.textContent='✅ Copiado'})">📋 Copiar segredo</button>
+      <div class="rec-hint" style="margin:8px 0 0;">${persiste?"Ficou guardado neste navegador.":"<b>Este navegador apaga os dados do site ao fechar</b>, então o gerador vai sumir de novo."} Se perder outra vez, é só repetir <b>Esqueci minha senha / perdi meu 2FA</b> — ou, no login, usar <b>receber código por e-mail</b>.</div></div>`:""}
+    <button class="btn-primary" style="width:100%;padding:11px;font-size:14px;margin-top:4px;" onclick="_recSairDaTela('${escHtml(u.nome).replace(/'/g,"\\'")}')">Ir para o login →</button>`);
+  /* garante que o login use os dados novos mesmo se a carga inicial ainda estava em andamento */
+  try{const fresco=await db.collection("usuarios").doc(u._id).get();if(fresco.exists&&typeof usuarios!=="undefined"){const i=usuarios.findIndex(x=>x._id===u._id);if(i>=0)usuarios[i]={_id:u._id,...fresco.data()};}}catch(e){}
+};
+
+/* ---------- configuração do envio (ADM): Cadastros → Usuários ---------- */
+(function(){const d=document.createElement("div");d.innerHTML=`<div id="modalCfgEmail" class="modal-overlay" style="display:none;"><div class="modal-box" style="max-width:560px;max-height:92vh;overflow:auto;">
+  <h3>📧 Recuperação de acesso por e-mail</h3>
+  <p style="font-size:13px;color:#555;margin-top:-4px;">O CRM usa o <b>EmailJS</b> (gratuito até 200 e-mails/mês) para mandar o link de recuperação e o código de acesso. Configure uma vez:</p>
+  <ol class="rec-passos">
+    <li>Crie a conta em <b>emailjs.com</b> e, em <b>Email Services</b>, conecte o e-mail que vai enviar (ex.: Gmail). Copie o <b>Service ID</b>.</li>
+    <li>Em <b>Email Templates → Create New</b>: em <i>To Email</i> coloque <code>{{to_email}}</code>, em <i>Subject</i> <code>{{subject}}</code> e no corpo (aba Code/HTML) <code>{{{message_html}}}</code> — com 3 chaves. Salve e copie o <b>Template ID</b>.</li>
+    <li>Em <b>Account → General</b>, copie a <b>Public Key</b>.</li>
+  </ol>
+  <label style="display:block;font-size:13px;"><b>Service ID</b></label><input id="cfgEmSvc" placeholder="service_xxxxxxx">
+  <label style="display:block;font-size:13px;margin-top:8px;"><b>Template ID</b></label><input id="cfgEmTpl" placeholder="template_xxxxxxx">
+  <label style="display:block;font-size:13px;margin-top:8px;"><b>Public Key</b></label><input id="cfgEmKey" placeholder="xxxxxxxxxxxxxxx">
+  <label style="display:block;font-size:13px;margin-top:8px;"><b>Endereço do portal</b> <span style="font-weight:400;color:#888;">(para onde o link do e-mail leva)</span></label><input id="cfgEmUrl" placeholder="https://zeugalvao.github.io/dash/">
+  <label style="display:block;font-size:13px;margin-top:8px;"><b>Enviar teste para</b></label><input id="cfgEmTeste" type="email" placeholder="seu@email.com">
+  <div id="cfgEmMsg" style="display:none;font-size:12px;border-radius:6px;padding:8px 10px;margin-top:10px;line-height:1.45;"></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+    <button class="btn-success" style="padding:9px 14px;font-size:13px;" onclick="salvarCfgEmail()">💾 Salvar</button>
+    <button class="btn-info" style="padding:9px 14px;font-size:13px;" onclick="testarCfgEmail()">📨 Salvar e enviar teste</button>
+    <button class="btn-dark" style="padding:9px 14px;font-size:13px;" onclick="fecharModal('modalCfgEmail')">Fechar</button>
+  </div>
+</div></div>`;document.body.appendChild(d.firstElementChild);})();
+function _cfgEmMsg(tipo,html){const m=document.getElementById("cfgEmMsg");m.innerHTML=html;m.style.display="block";
+  m.style.background=tipo==="ok"?"#e8f8f1":"#fdecea";m.style.border="1px solid "+(tipo==="ok"?"#1cc88a":"#e74a3b");m.style.color=tipo==="ok"?"#146c43":"#a52a1f";}
+window.abrirCfgEmail=async function(){
+  const c=await _recCfg(true);
+  document.getElementById("cfgEmSvc").value=c.serviceId||"";
+  document.getElementById("cfgEmTpl").value=c.templateId||"";
+  document.getElementById("cfgEmKey").value=c.publicKey||"";
+  document.getElementById("cfgEmUrl").value=c.urlPortal||(location.protocol.startsWith("http")?location.origin+location.pathname:"");
+  document.getElementById("cfgEmTeste").value=(usuarioLogado&&usuarioLogado.email)||"";
+  document.getElementById("cfgEmMsg").style.display="none";
+  document.getElementById("modalCfgEmail").style.display="flex";
+};
+function _cfgEmLer(){return{serviceId:document.getElementById("cfgEmSvc").value.trim(),templateId:document.getElementById("cfgEmTpl").value.trim(),publicKey:document.getElementById("cfgEmKey").value.trim(),urlPortal:document.getElementById("cfgEmUrl").value.trim()};}
+window.salvarCfgEmail=async function(silencioso){
+  const c=_cfgEmLer();
+  if(!_recCfgOk(c)){_cfgEmMsg("erro","⚠ Preencha Service ID, Template ID e Public Key.");return false;}
+  if(c.urlPortal&&!/^https?:\/\//i.test(c.urlPortal)){_cfgEmMsg("erro","⚠ O endereço do portal deve começar com https://");return false;}
+  try{await db.collection("configuracoes").doc("geral").set({emailRecuperacao:c},{merge:true});_recCfgCache=c;}
+  catch(e){_cfgEmMsg("erro","⚠ Não foi possível salvar: "+escHtml(e.message||e));return false;}
+  if(!silencioso)_cfgEmMsg("ok","✅ Configuração salva.");
+  _recAtualizarBox();return true;
+};
+window.testarCfgEmail=async function(){
+  const para=document.getElementById("cfgEmTeste").value.trim();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(para)){_cfgEmMsg("erro","⚠ Informe um e-mail válido para o teste.");return;}
+  if(!await salvarCfgEmail(true))return;
+  _cfgEmMsg("ok","📨 Enviando teste…");
+  try{
+    await _recEnviarEmail(para,(usuarioLogado&&usuarioLogado.nome)||"",
+      "Teste — recuperação de acesso do CRM","Se você recebeu este e-mail, a recuperação de acesso do CRM está funcionando.",
+      _recHtmlEmail((usuarioLogado&&usuarioLogado.nome)||"",`<p>Se você recebeu este e-mail, a <b>recuperação de acesso do CRM</b> está configurada e funcionando. ✅</p>`));
+    _cfgEmMsg("ok",`✅ Configuração salva e teste enviado para <b>${escHtml(para)}</b>. Confira a caixa de entrada (e o spam).`);
+  }catch(e){console.error(e);_cfgEmMsg("erro","⚠ Salvo, mas o teste falhou: "+escHtml(e.message||e)+"<br>Confira os IDs e o template no EmailJS.");}
+};
+async function _recAtualizarBox(){
+  const st=document.getElementById("recCfgStatus");if(!st)return;
+  const c=await _recCfg();
+  const semEmail=(typeof usuarios!=="undefined"?usuarios:[]).filter(u=>!u.inativo&&!u.email).map(u=>u.nome);
+  st.innerHTML=(_recCfgOk(c)?`<span style="color:#1a7f5a;font-weight:600;">✅ Configurado</span>`:`<span style="color:#a52a1f;font-weight:600;">❌ Não configurado — ninguém consegue recuperar o acesso sozinho</span>`)
+    +(semEmail.length?`<div style="font-size:12px;color:#856404;margin-top:4px;">⚠ Sem e-mail cadastrado (não conseguem recuperar sozinhos): ${semEmail.map(escHtml).join(", ")}</div>`:"");
+}
+const _abaUsuariosRecOrig=window.abaUsuarios;
+window.abaUsuarios=function(){
+  const r=_abaUsuariosRecOrig.apply(this,arguments);
+  try{const box=document.getElementById("abaConteudo");
+    if(box&&!document.getElementById("recCfgBox")){
+      box.insertAdjacentHTML("afterbegin",`<div id="recCfgBox"><div style="flex:1;min-width:220px;"><b>📧 Recuperação de acesso por e-mail</b><div id="recCfgStatus" style="font-size:12px;margin-top:2px;">verificando…</div></div><button class="btn-primary" style="padding:8px 14px;" onclick="abrirCfgEmail()">⚙ Configurar</button></div>`);
+      _recAtualizarBox();
+    }}catch(e){console.error(e);}
+  return r;
+};
+
+/* abriu pelo link do e-mail? */
+try{_recAbrirPeloLink();}catch(e){console.error(e);}
+</script>
+
 </body>
 </html>
 
