@@ -201,9 +201,22 @@ button{padding:6px 12px;border:none;border-radius:6px;cursor:pointer;color:white
 
 <div id="modalIniciado" class="modal-overlay" style="display:none;"><div class="modal-box"><h3>✅ Marcar como Iniciado</h3><p id="modalIniciadoInfo" style="font-size:13px;color:#555;margin-bottom:4px;"></p><label style="margin-top:8px;display:block;"><b>Responsável do Credenciamento:</b></label><select id="modalIniciadoResp" style="margin:6px 0 8px;"></select><label style="display:block;font-size:12px;color:#666;">Observação (opcional):</label><textarea id="modalIniciadoObs" rows="2" style="margin:4px 0 16px;resize:vertical;"></textarea><div style="display:flex;gap:8px;"><button class="btn-success" onclick="confirmarIniciado()">✔ Confirmar Início</button><button class="btn-dark" onclick="cancelarIniciado()">Cancelar</button></div></div></div>
 
+<div id="modalVerPrint" class="modal-overlay" style="display:none;" onclick="if(event.target===this)fecharModal('modalVerPrint')"><div class="modal-box" style="width:900px;"><h3>📎 Print das taxas</h3><div id="modalVerPrintBody"></div><div style="margin-top:12px;"><button class="btn-dark" onclick="fecharModal('modalVerPrint')">Fechar</button></div></div></div>
 <div id="modalAssinatura" class="modal-overlay" style="display:none;"><div class="modal-box"><h3>✍️ Marcar Assinatura</h3><p id="modalAssinaturaInfo" style="font-size:13px;color:#555;margin-bottom:10px;"></p><div style="background:#f0faf4;border:1px solid #1cc88a;border-radius:6px;padding:8px 12px;margin-bottom:10px;font-size:12px;color:#155724;">📝 O responsável e a data/hora serão gravados no histórico.</div><label style="margin-top:6px;display:block;"><b>Responsável:</b></label><select id="modalAssinaturaResp" style="margin:6px 0 16px;"></select><div style="display:flex;gap:8px;"><button class="btn-success" onclick="confirmarAssinatura()">✔ Confirmar</button><button class="btn-dark" onclick="cancelarAssinatura()">Cancelar</button></div></div></div>
 
-<div id="modalFinalizado" class="modal-overlay" style="display:none;"><div class="modal-box"><h3>🏁 Finalizar Serviço</h3><p id="modalFinalizadoInfo" style="font-size:13px;color:#555;margin-bottom:4px;"></p><div id="avisoUltimoServico" style="background:#d4edda;border:1px solid #1cc88a;border-radius:6px;padding:8px 12px;margin-bottom:10px;font-size:12px;color:#155724;display:none;">✅ <b>Este é o último serviço!</b> Ao confirmar, o ticket será automaticamente marcado como <b>Concluído</b>.</div><div style="background:#f0faf4;border:1px solid #1cc88a;border-radius:6px;padding:8px 12px;margin-bottom:10px;font-size:12px;color:#155724;">📝 O responsável e a data/hora serão gravados no histórico.</div><div id="avisoApiKeyObrigatoria" style="background:#fff3cd;border:1px solid #f6c23e;border-radius:6px;padding:8px 12px;margin-bottom:10px;font-size:12px;color:#856404;display:none;">🔑 <b>Atenção!</b> Este serviço requer o preenchimento da <b>API Key</b> e do <b>Responsável</b> para ser finalizado.</div><label style="margin-top:6px;display:block;"><b>Responsável pelo encerramento:</b></label><select id="modalFinalizadoResp" style="margin:6px 0 8px;"></select><div id="wrapApiKey" style="display:none;"><label style="display:block;font-size:12px;color:#666;"><b>🔑 API Key *</b></label><input id="modalFinalizadoApiKey" type="text" placeholder="Digite a API Key..." style="margin:4px 0 8px;"></div><label style="display:block;font-size:12px;color:#666;">Observação (opcional):</label><textarea id="modalFinalizadoObs" rows="2" style="margin:4px 0 16px;resize:vertical;"></textarea><div style="display:flex;gap:8px;"><button class="btn-success" onclick="confirmarFinalizado()">🏁 Confirmar Finalização</button><button class="btn-dark" onclick="cancelarFinalizado()">Cancelar</button></div></div></div>
+<div id="modalFinalizado" class="modal-overlay" style="display:none;"><div class="modal-box"><h3>🏁 Finalizar Serviço</h3><p id="modalFinalizadoInfo" style="font-size:13px;color:#555;margin-bottom:4px;"></p><div id="avisoUltimoServico" style="background:#d4edda;border:1px solid #1cc88a;border-radius:6px;padding:8px 12px;margin-bottom:10px;font-size:12px;color:#155724;display:none;">✅ <b>Este é o último serviço!</b> Ao confirmar, o ticket será automaticamente marcado como <b>Concluído</b>.</div><div style="background:#f0faf4;border:1px solid #1cc88a;border-radius:6px;padding:8px 12px;margin-bottom:10px;font-size:12px;color:#155724;">📝 O responsável e a data/hora serão gravados no histórico.</div><div id="avisoApiKeyObrigatoria" style="background:#fff3cd;border:1px solid #f6c23e;border-radius:6px;padding:8px 12px;margin-bottom:10px;font-size:12px;color:#856404;display:none;">🔑 <b>Atenção!</b> Este serviço requer o preenchimento da <b>API Key</b> e do <b>Responsável</b> para ser finalizado.</div><label style="margin-top:6px;display:block;"><b>Responsável pelo encerramento:</b></label><select id="modalFinalizadoResp" style="margin:6px 0 8px;"></select><div id="wrapApiKey" style="display:none;"><label style="display:block;font-size:12px;color:#666;"><b>🔑 API Key *</b></label><input id="modalFinalizadoApiKey" type="text" placeholder="Digite a API Key..." style="margin:4px 0 8px;"></div><div id="wrapTaxasAdq" style="display:none;background:#f5f7ff;border:1px solid #4e73df;border-radius:8px;padding:12px;margin:0 0 12px;">
+<div style="font-size:13px;font-weight:700;color:#2e4aa8;margin-bottom:8px;">🏦 Dados da adquirente (obrigatório)</div>
+<label style="display:block;font-size:12px;"><b>Antecipação? *</b></label>
+<div style="display:flex;gap:16px;margin:4px 0 10px;font-size:13px;"><label><input type="radio" name="adqAntec" value="SIM" onchange="_taxAdqToggle()"> Sim</label><label><input type="radio" name="adqAntec" value="NAO" onchange="_taxAdqToggle()"> Não</label></div>
+<div id="wrapAdqRet" style="display:none;"><label style="display:block;font-size:12px;"><b>Tem retenção? *</b></label>
+<div style="display:flex;gap:16px;margin:4px 0 10px;font-size:13px;"><label><input type="radio" name="adqRet" value="SIM" onchange="_taxAdqToggle()"> Sim</label><label><input type="radio" name="adqRet" value="NAO" onchange="_taxAdqToggle()"> Não</label></div>
+<div id="wrapAdqPct" style="display:none;"><label style="display:block;font-size:12px;"><b>Percentual da retenção (%) *</b></label>
+<div style="display:flex;align-items:center;gap:6px;margin:4px 0 10px;"><input id="adqRetPct" type="number" min="0.01" max="100" step="0.01" placeholder="Ex: 20" style="width:110px;margin:0;"><span style="font-weight:700;">%</span></div></div></div>
+<label style="display:block;font-size:12px;"><b>Print das taxas *</b></label>
+<input id="adqPrintFile" type="file" accept="image/*" onchange="_taxAdqArquivo(this.files[0])" style="margin:4px 0 4px;font-size:12px;">
+<div style="font-size:11px;color:#666;">Escolha a imagem ou cole o print aqui com Ctrl+V.</div>
+<div id="adqPrintPrev" style="margin-top:8px;"></div>
+</div><label style="display:block;font-size:12px;color:#666;">Observação (opcional):</label><textarea id="modalFinalizadoObs" rows="2" style="margin:4px 0 16px;resize:vertical;"></textarea><div style="display:flex;gap:8px;"><button class="btn-success" onclick="confirmarFinalizado()">🏁 Confirmar Finalização</button><button class="btn-dark" onclick="cancelarFinalizado()">Cancelar</button></div></div></div>
 
 <div id="modalDesmarcarFin" class="modal-overlay" style="display:none;"><div class="modal-box"><h3>↩️ Desmarcar Finalização</h3><p id="modalDesmarcarFinInfo" style="font-size:13px;color:#555;margin-bottom:4px;"></p><div style="background:#fff3cd;border:1px solid #f6c23e;border-radius:6px;padding:8px 12px;margin-bottom:10px;font-size:12px;color:#856404;">⚠️ Se o ticket estava <b>Concluído</b>, ele voltará para <b>Em andamento</b>.</div><label style="display:block;margin-top:6px;"><b>Responsável pela reversão:</b></label><select id="modalDesmarcarFinResp" style="margin:6px 0 8px;"></select><label style="display:block;font-size:12px;color:#666;"><b>Motivo / Observação:</b></label><textarea id="modalDesmarcarFinObs" rows="2" style="margin:4px 0 16px;resize:vertical;"></textarea><div style="display:flex;gap:8px;"><button class="btn-warning" style="color:#000;" onclick="confirmarDesmarcarFin()">↩️ Confirmar Reversão</button><button class="btn-dark" onclick="cancelarDesmarcarFin()">Cancelar</button></div></div></div>
 
@@ -1143,7 +1156,7 @@ function renderTabelaServicosTicket(t){
       else if(precisa48)rowBg="background:#fffde7;";
       else if(slaInfo?.atrasado)rowBg="background:#fff8f8;";
       return`<tr style="${rowBg}" class="${estaExp?"expirado-row":""}">
-        <td><b>${escHtml(s.nome)}</b>${slaH?`<div style="font-size:10px;color:#888;">SLA: ${slaH}h úteis</div>`:""}${s.apiKey?`<div style="font-size:10px;color:#6f42c1;font-weight:600;">🔑 ${escHtml(s.apiKey)}</div>`:""}${estaExp?`<div style="font-size:10px;color:#6c757d;font-weight:600;">⏰ ${escHtml(s.expirado?.motivo||"")}</div>`:""}</td>
+        <td><b>${escHtml(s.nome)}</b>${slaH?`<div style="font-size:10px;color:#888;">SLA: ${slaH}h úteis</div>`:""}${s.apiKey?`<div style="font-size:10px;color:#6f42c1;font-weight:600;">🔑 ${escHtml(s.apiKey)}</div>`:""}${s.taxasAdq?`<div style="font-size:10px;color:#2e4aa8;font-weight:600;margin-top:2px;">🏦 ${escHtml(_taxAdqResumo(s.taxasAdq))}${s.taxasAdq.printId?` <a href="#" onclick="verPrintTaxas('${s.taxasAdq.printId}');return false;" style="color:#2e4aa8;">📎 ver print</a>`:""}</div>`:(_isServicoAdquirente(s.nome)&&s.finalizado?.marcado?`<div style="font-size:10px;color:#c0392b;font-weight:600;margin-top:2px;">⚠ Taxas não informadas</div>`:"")}${estaExp?`<div style="font-size:10px;color:#6c757d;font-weight:600;">⏰ ${escHtml(s.expirado?.motivo||"")}</div>`:""}</td>
         <td style="text-align:center;">${slaInfo?`<div style="font-size:10px;color:${slaInfo.atrasado?"#e74a3b":"#1cc88a"};font-weight:600;">${slaInfo.atrasado?"⚠ ":""}${Math.abs(slaInfo.horas).toFixed(0)}h${slaInfo.atrasado?" atraso":" rest."}</div><div style="background:#eee;border-radius:3px;height:5px;overflow:hidden;margin-top:2px;"><div style="width:${slaInfo.porcentagem}%;background:${slaInfo.atrasado?"#e74a3b":slaInfo.porcentagem>75?"#f6c23e":"#1cc88a"};height:100%;"></div></div>`:`<span style="font-size:10px;color:#aaa;">—</span>`}</td>
         <td><div class="chk-cell"><div class="chk-row"><input type="checkbox" id="chk_ini_${i}" ${s.iniciado?.marcado?"checked":""} ${estaExp?"disabled":""} onchange="aoClicarIniciado('${t.id}',${i},this.checked)">${s.iniciado?.marcado?`<span class="chk-ok">✔</span>`:""}</div>${s.iniciado?.marcado?`<div class="chk-info"><span class="chk-resp">${escHtml(s.iniciado.responsavel||s.iniciado.usuario||"")}</span><br>${formatarData(s.iniciado.data)}</div>`:""}${s.iniciado?.obs?`<div style="font-size:10px;color:#888;font-style:italic;">${escHtml(s.iniciado.obs)}</div>`:""}</div></td>
         <td><div class="chk-cell"><div class="chk-row"><input type="checkbox" id="chk_ass_${i}" ${s.assinatura?.marcado?"checked":""} ${estaExp?"disabled":""} onchange="aoClicarAssinatura('${t.id}',${i},this.checked)">${s.assinatura?.marcado?`<span class="chk-ok">✔</span>`:""}</div>${s.assinatura?.marcado?`<div class="chk-info"><span class="chk-resp">${escHtml(s.assinatura.responsavel||s.assinatura.usuario||"")}</span><br>${formatarData(s.assinatura.data)}</div>`:""}</div></td>
@@ -1330,6 +1343,80 @@ async function desmarcarIniciado(ticketId,srvIdx){
   await salvarTicket(tickets[idx]);refreshTabelaSrv(idx);refreshHistorico(idx);
 }
 
+
+/* ============================================================
+   TAXAS DA ADQUIRENTE (antecipação / retenção / print)
+   ============================================================ */
+let _taxAdqImg=null;
+function _taxAdqResumo(x){if(!x)return"";if(x.antecipacao!=="SIM")return"Antecipação: Não";if(x.retencao!=="SIM")return"Antecipação: Sim — sem retenção";return`Antecipação: Sim — retenção ${String(x.percentual).replace(".",",")}%`;}
+function _taxAdqRadio(n){const r=document.querySelector(`input[name="${n}"]:checked`);return r?r.value:"";}
+function _taxAdqSetRadio(n,v){document.querySelectorAll(`input[name="${n}"]`).forEach(r=>r.checked=(r.value===v));}
+function _taxAdqToggle(){
+  const a=_taxAdqRadio("adqAntec"),r=_taxAdqRadio("adqRet");
+  document.getElementById("wrapAdqRet").style.display=a==="SIM"?"block":"none";
+  document.getElementById("wrapAdqPct").style.display=(a==="SIM"&&r==="SIM")?"block":"none";
+}
+function _taxAdqPreparar(srv){
+  const w=document.getElementById("wrapTaxasAdq");if(!w)return;
+  const ehAdq=_isServicoAdquirente(srv?.nome);w.style.display=ehAdq?"block":"none";
+  const x=srv?.taxasAdq||{};
+  _taxAdqSetRadio("adqAntec",x.antecipacao||"");_taxAdqSetRadio("adqRet",x.retencao||"");
+  document.getElementById("adqRetPct").value=x.percentual??"";
+  document.getElementById("adqPrintFile").value="";
+  _taxAdqImg=x.printId?{existenteId:x.printId}:null;
+  document.getElementById("adqPrintPrev").innerHTML=x.printId?`<span style="font-size:12px;color:#1a7f5a;">✅ Print já anexado — <a href="#" onclick="verPrintTaxas('${x.printId}');return false;">ver</a>. Envie outro para substituir.</span>`:"";
+  _taxAdqToggle();
+}
+function _taxAdqComprimir(file){return new Promise((res,rej)=>{
+  const fr=new FileReader();fr.onerror=()=>rej(new Error("Falha ao ler a imagem."));
+  fr.onload=()=>{const img=new Image();img.onerror=()=>rej(new Error("Arquivo não é uma imagem válida."));
+    img.onload=()=>{let w=img.width,h=img.height;const max=1600;if(Math.max(w,h)>max){const k=max/Math.max(w,h);w=Math.round(w*k);h=Math.round(h*k);}
+      const c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,w,h);g.drawImage(img,0,0,w,h);
+      let q=0.85,d=c.toDataURL("image/jpeg",q);while(d.length>850000&&q>0.35){q-=0.1;d=c.toDataURL("image/jpeg",q);}
+      if(d.length>950000)return rej(new Error("Imagem muito grande mesmo após compressão."));res(d);};
+    img.src=fr.result;};fr.readAsDataURL(file);});}
+async function _taxAdqArquivo(file){
+  const prev=document.getElementById("adqPrintPrev");if(!file)return;
+  if(!/^image\//.test(file.type)){alert("Envie uma imagem (PNG, JPG...).");return;}
+  prev.innerHTML=`<span style="font-size:12px;color:#888;">⏳ Processando imagem...</span>`;
+  try{const d=await _taxAdqComprimir(file);_taxAdqImg={dataUrl:d};
+    prev.innerHTML=`<img src="${d}" style="max-width:100%;max-height:160px;border:1px solid #ccd;border-radius:6px;display:block;"><a href="#" onclick="_taxAdqLimparPrint();return false;" style="font-size:11px;color:#c0392b;">remover</a>`;}
+  catch(e){_taxAdqImg=null;prev.innerHTML="";alert(e.message||e);}
+}
+function _taxAdqLimparPrint(){_taxAdqImg=null;document.getElementById("adqPrintFile").value="";document.getElementById("adqPrintPrev").innerHTML="";}
+document.addEventListener("paste",e=>{
+  const m=document.getElementById("modalFinalizado"),w=document.getElementById("wrapTaxasAdq");
+  if(!m||m.style.display==="none"||!w||w.style.display==="none")return;
+  const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith("image/"));
+  if(it){e.preventDefault();_taxAdqArquivo(it.getAsFile());}
+});
+function _taxAdqValidar(){
+  const a=_taxAdqRadio("adqAntec");if(!a){alert("Informe se tem ANTECIPAÇÃO (Sim ou Não).");return null;}
+  const x={antecipacao:a,retencao:"",percentual:null};
+  if(a==="SIM"){
+    const r=_taxAdqRadio("adqRet");if(!r){alert("Informe se tem RETENÇÃO (Sim ou Não).");return null;}
+    x.retencao=r;
+    if(r==="SIM"){const v=parseFloat(String(document.getElementById("adqRetPct").value).replace(",","."));
+      if(!(v>0&&v<=100)){alert("Informe o percentual da retenção (ex: 10, 20, 30).");document.getElementById("adqRetPct").focus();return null;}
+      x.percentual=v;}
+  }
+  if(!_taxAdqImg){alert("Anexe o print com as taxas.");return null;}
+  return x;
+}
+async function _taxAdqSalvarPrint(x,ticketId,nomeSrv){
+  if(_taxAdqImg.existenteId){x.printId=_taxAdqImg.existenteId;return x;}
+  const ref=await db.collection("printsTaxas").add({ticketId:String(ticketId),servico:nomeSrv,imagem:_taxAdqImg.dataUrl,usuario:usuarioLogado.nome,data:agora()});
+  x.printId=ref.id;return x;
+}
+async function verPrintTaxas(id){
+  const m=document.getElementById("modalVerPrint"),b=document.getElementById("modalVerPrintBody");
+  b.innerHTML=`<div style="padding:30px;text-align:center;color:#888;">⏳ Carregando...</div>`;m.style.display="flex";
+  try{const d=await db.collection("printsTaxas").doc(id).get();
+    if(!d.exists){b.innerHTML=`<div style="padding:20px;color:#c0392b;">Print não encontrado.</div>`;return;}
+    const v=d.data();b.innerHTML=`<div style="font-size:12px;color:#555;margin-bottom:8px;">${escHtml(v.servico||"")} — enviado por ${escHtml(v.usuario||"")} em ${formatarData(v.data)}</div><a href="${v.imagem}" download="print_taxas_${escHtml(String(v.ticketId||""))}.jpg"><img src="${v.imagem}" style="max-width:100%;border:1px solid #ddd;border-radius:6px;"></a>`;}
+  catch(e){b.innerHTML=`<div style="padding:20px;color:#c0392b;">Erro ao carregar: ${escHtml(e.message||String(e))}</div>`;}
+}
+
 /* ============================================================
    AÇÕES: ASSINATURA
    ============================================================ */
@@ -1386,6 +1473,7 @@ function aoClicarFinalizado(ticketId,srvIdx,marcado){
     if(wrapApi)wrapApi.style.display=exigeApiKey?"block":"none";
     if(avisoApi)avisoApi.style.display=exigeApiKey?"block":"none";
     if(inputApi)inputApi.value="";
+    _taxAdqPreparar(srv);
     document.getElementById("modalFinalizado").style.display="flex";
   }else{
     if(usuarioLogado.perfil!=="adm"){alert("⚠️ Apenas administradores podem desmarcar um serviço finalizado.");const chk=document.getElementById("chk_fin_"+srvIdx);if(chk)chk.checked=true;return;}
@@ -1408,8 +1496,16 @@ async function confirmarFinalizado(){
   const srv=tickets[idx].servicosTicket[srvIdx];
   let apiKeyValue="";
   if(_servicoExigeApiKey(srv.nome)){apiKeyValue=(document.getElementById("modalFinalizadoApiKey")?.value||"").trim();if(!apiKeyValue){alert("⚠️ Este serviço exige o preenchimento da API Key.");return;}}
+  let _taxas=null;
+  if(_isServicoAdquirente(srv.nome)){
+    _taxas=_taxAdqValidar();if(!_taxas)return;
+    try{_taxas=await _taxAdqSalvarPrint(_taxas,ticketId,srv.nome);}
+    catch(e){console.error(e);alert("Não foi possível salvar o print das taxas. Tente uma imagem menor.\n\n"+(e.message||e));return;}
+  }
   const agr=agora();
   srv.finalizado={marcado:true,usuario:usuarioLogado.nome,responsavel:responsavelNome,obs,data:agr};
+  if(_taxas){_taxas.usuario=usuarioLogado.nome;_taxas.data=agr;srv.taxasAdq=_taxas;
+    _logHistorico(idx,`Serviço "${srv.nome}" — Taxas: ${_taxAdqResumo(_taxas)} — print anexado`);}
   if(apiKeyValue)srv.apiKey=apiKeyValue;
   _logHistorico(idx,`Serviço "${srv.nome}" FINALIZADO — Responsável: ${responsavelNome}${obs?` — Obs: "${obs}"`:""}${apiKeyValue?` — API Key registrada`:""}"`);
   tickets[idx].ultimaAtualizacao=agr;
